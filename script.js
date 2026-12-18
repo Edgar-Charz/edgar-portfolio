@@ -48,10 +48,61 @@ document.querySelectorAll('.filter').forEach(button => {
     button.classList.add('active');
     const filter = button.dataset.filter;
     document.querySelectorAll('.project-card').forEach(card => {
-      card.classList.toggle('hidden', filter !== 'all' && card.dataset.category !== filter);
+      const categories = card.dataset.category.split(' ');
+      card.classList.toggle('hidden', filter !== 'all' && !categories.includes(filter));
     });
   });
 });
+
+const projectDialog = document.getElementById('projectDialog');
+if (projectDialog instanceof HTMLDialogElement) {
+  const dialogType = document.getElementById('projectDialogType');
+  const dialogTitle = document.getElementById('projectDialogTitle');
+  const dialogDescription = document.getElementById('projectDialogDescription');
+  const dialogStack = document.getElementById('projectDialogStack');
+  const closeDialogButton = projectDialog.querySelector('.project-dialog-close');
+
+  function openProjectDialog(card) {
+    const type = card.querySelector('.project-type');
+    const title = card.querySelector('h3');
+    const description = card.querySelector('.project-desc');
+    const technologies = card.querySelectorAll('.project-stack span');
+
+    if (!type || !title || !description || technologies.length === 0) return;
+
+    dialogType.textContent = type.textContent;
+    dialogTitle.textContent = title.textContent;
+    dialogDescription.textContent = card.dataset.details || description.textContent.trim();
+    dialogStack.replaceChildren(...Array.from(technologies, technology => {
+      const tag = document.createElement('span');
+      tag.textContent = technology.textContent;
+      return tag;
+    }));
+    projectDialog.showModal();
+  }
+
+  document.querySelectorAll('.project-card').forEach(card => {
+    const title = card.querySelector('h3');
+    if (!title) return;
+
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-haspopup', 'dialog');
+    card.setAttribute('aria-label', `View details for ${title.textContent}`);
+    card.addEventListener('click', () => openProjectDialog(card));
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openProjectDialog(card);
+      }
+    });
+  });
+
+  closeDialogButton.addEventListener('click', () => projectDialog.close());
+  projectDialog.addEventListener('click', event => {
+    if (event.target === projectDialog) projectDialog.close();
+  });
+}
 
 const sections = document.querySelectorAll('main section[id]');
 const navLinks = document.querySelectorAll('.nav-link');
